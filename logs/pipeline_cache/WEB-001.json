@@ -1,0 +1,567 @@
+{
+  "alert": {
+    "alert_id": "WEB-001",
+    "src_ip": "91.92.251.103",
+    "dst_ip": "192.168.1.10",
+    "dst_port": 80,
+    "protocol": "TCP",
+    "rf_class": "WebScan",
+    "ml_confidence": 0.85,
+    "bytes_in": 2400,
+    "bytes_out": 1800,
+    "packets": 180,
+    "duration": 15.0,
+    "description": "Web vulnerability scan — probing /admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql"
+  },
+  "alert_path": "data\\input\\alerts\\.tmp\\alert_002_WEB-001.json",
+  "save": true,
+  "verbose": true,
+  "routing": {
+    "action": "escalate",
+    "priority": 8,
+    "justification": "Web vulnerability scan từ IP công cộng (91.92.251.103) vào hệ thống nội bộ (192.168.1.10). Quét hàng loạt endpoint nhạy cảm: /admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql. ML confidence 0.85 (cao), 180 packets trong 15s cho thấy scan tự động. Cần escalate để chặn IP và kiểm tra xem có endpoint nào bị lộ không.",
+    "key_indicators": [
+      "src_ip là IP công cộng (91.92.251.103)",
+      "rf_class: WebScan",
+      "ml_confidence: 0.85",
+      "Quét nhiều endpoint nhạy cảm (admin, wp-admin, phpmyadmin, .env, shell.php, .git, backup.sql)",
+      "180 packets / 15s — scan tự động"
+    ]
+  },
+  "action": "escalate",
+  "priority": 8,
+  "stage1": {
+    "recon": {
+      "risk_profile": {
+        "target_ip": "91.92.251.103",
+        "threat_score": 25,
+        "risk_level": "medium",
+        "isTor": false,
+        "country": "BG (Bulgaria)",
+        "isp": "Ikt Solutions Ltd",
+        "open_ports": [],
+        "recommended_action": "Chặn IP tại firewall vì đã có dấu hiệu quét web vulnerability (ml_confidence 0.85). Dù không có cổng mở và threat score thấp, hành vi quét /admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql là rất đáng ngờ. Nên block IP và theo dõi thêm.",
+        "summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions Ltd) — VirusTotal phát hiện 2/91 malicious, 1 suspicious, verdict SUSPICIOUS. AbuseIPDB không có báo cáo (score 0). Không có cổng mở nào được phát hiện. Tuy nhiên, alert cho thấy IP này đang thực hiện quét web vulnerability với ml_confidence 0.85, probing nhiều endpoint nhạy cảm (admin, wp-admin, phpmyadmin, .env, shell.php, .git/config, backup.sql). Đây là hành vi điển hình của web scanner / recon tool. Khuyến nghị chặn IP tại perimeter firewall."
+      },
+      "tool_log": [
+        {
+          "iteration": 1,
+          "tool": "check_ip_reputation",
+          "args": {
+            "ip": "91.92.251.103"
+          },
+          "result": {
+            "ip": "91.92.251.103",
+            "abuseScore": 0,
+            "error": "HTTPSConnectionPool(host='api.abuseipdb.com', port=443): Read timed out. (read timeout=8)",
+            "totalReports": 0,
+            "isTor": false,
+            "country": "?",
+            "isp": "Unknown",
+            "mock": true
+          },
+          "duration_ms": 8458
+        },
+        {
+          "iteration": 1,
+          "tool": "check_virustotal",
+          "args": {
+            "ip": "91.92.251.103"
+          },
+          "result": {
+            "ip": "91.92.251.103",
+            "malicious": 2,
+            "suspicious": 1,
+            "harmless": 54,
+            "undetected": 34,
+            "detection_ratio": "2/91",
+            "reputation": -2,
+            "country": "BG",
+            "as_owner": "Ikt Solutions Ltd",
+            "tags": [],
+            "verdict": "SUSPICIOUS"
+          },
+          "duration_ms": 1103
+        },
+        {
+          "iteration": 2,
+          "tool": "scan_ports",
+          "args": {
+            "target_ip": "91.92.251.103",
+            "ports": [
+              21,
+              22,
+              23,
+              25,
+              53,
+              80,
+              110,
+              111,
+              135,
+              139,
+              143,
+              443,
+              445,
+              993,
+              995,
+              1433,
+              1521,
+              2049,
+              3306,
+              3389,
+              5432,
+              5900,
+              6379,
+              8080,
+              8443,
+              9000,
+              27017
+            ]
+          },
+          "result": {
+            "target": "91.92.251.103",
+            "open_ports": [],
+            "scanned": 27
+          },
+          "duration_ms": 27198
+        },
+        {
+          "iteration": 2,
+          "tool": "whois_lookup",
+          "args": {
+            "ip": "91.92.251.103"
+          },
+          "result": {
+            "note": "whois not installed",
+            "ip": "91.92.251.103"
+          },
+          "duration_ms": 2
+        },
+        {
+          "iteration": 3,
+          "tool": "grab_banner",
+          "args": {
+            "target_ip": "91.92.251.103",
+            "port": 80
+          },
+          "result": {
+            "target": "91.92.251.103",
+            "port": 80,
+            "banner": null,
+            "error": "timed out"
+          },
+          "duration_ms": 2015
+        },
+        {
+          "iteration": 3,
+          "tool": "grab_banner",
+          "args": {
+            "target_ip": "91.92.251.103",
+            "port": 443
+          },
+          "result": {
+            "target": "91.92.251.103",
+            "port": 443,
+            "banner": null,
+            "error": "timed out"
+          },
+          "duration_ms": 2009
+        },
+        {
+          "iteration": 3,
+          "tool": "grab_banner",
+          "args": {
+            "target_ip": "91.92.251.103",
+            "port": 8080
+          },
+          "result": {
+            "target": "91.92.251.103",
+            "port": 8080,
+            "banner": null,
+            "error": "timed out"
+          },
+          "duration_ms": 2009
+        },
+        {
+          "iteration": 3,
+          "tool": "grab_banner",
+          "args": {
+            "target_ip": "91.92.251.103",
+            "port": 8443
+          },
+          "result": {
+            "target": "91.92.251.103",
+            "port": 8443,
+            "banner": null,
+            "error": "timed out"
+          },
+          "duration_ms": 2002
+        },
+        {
+          "iteration": 3,
+          "tool": "resolve_dns",
+          "args": {
+            "hostname": "91.92.251.103"
+          },
+          "result": {
+            "hostname": "91.92.251.103",
+            "ip": "91.92.251.103"
+          },
+          "duration_ms": 0
+        },
+        {
+          "iteration": 4,
+          "tool": "generate_risk_profile",
+          "args": {
+            "target_ip": "91.92.251.103",
+            "threat_score": 25,
+            "risk_level": "medium",
+            "isTor": false,
+            "country": "BG (Bulgaria)",
+            "isp": "Ikt Solutions Ltd",
+            "open_ports": [],
+            "recommended_action": "Chặn IP tại firewall vì đã có dấu hiệu quét web vulnerability (ml_confidence 0.85). Dù không có cổng mở và threat score thấp, hành vi quét /admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql là rất đáng ngờ. Nên block IP và theo dõi thêm.",
+            "summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions Ltd) — VirusTotal phát hiện 2/91 malicious, 1 suspicious, verdict SUSPICIOUS. AbuseIPDB không có báo cáo (score 0). Không có cổng mở nào được phát hiện. Tuy nhiên, alert cho thấy IP này đang thực hiện quét web vulnerability với ml_confidence 0.85, probing nhiều endpoint nhạy cảm (admin, wp-admin, phpmyadmin, .env, shell.php, .git/config, backup.sql). Đây là hành vi điển hình của web scanner / recon tool. Khuyến nghị chặn IP tại perimeter firewall."
+          },
+          "result": {
+            "target_ip": "91.92.251.103",
+            "threat_score": 25,
+            "risk_level": "medium",
+            "isTor": false,
+            "country": "BG (Bulgaria)",
+            "isp": "Ikt Solutions Ltd",
+            "open_ports": [],
+            "recommended_action": "Chặn IP tại firewall vì đã có dấu hiệu quét web vulnerability (ml_confidence 0.85). Dù không có cổng mở và threat score thấp, hành vi quét /admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql là rất đáng ngờ. Nên block IP và theo dõi thêm.",
+            "summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions Ltd) — VirusTotal phát hiện 2/91 malicious, 1 suspicious, verdict SUSPICIOUS. AbuseIPDB không có báo cáo (score 0). Không có cổng mở nào được phát hiện. Tuy nhiên, alert cho thấy IP này đang thực hiện quét web vulnerability với ml_confidence 0.85, probing nhiều endpoint nhạy cảm (admin, wp-admin, phpmyadmin, .env, shell.php, .git/config, backup.sql). Đây là hành vi điển hình của web scanner / recon tool. Khuyến nghị chặn IP tại perimeter firewall."
+          },
+          "duration_ms": 0
+        }
+      ],
+      "error": null
+    },
+    "log_collect": {
+      "auth_log_events": [],
+      "firewall_events": [
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80",
+        "Jun 12 13:59:43 firewall DROP SRC=91.92.251.103 DST=192.168.1.10 PROTO=TCP DPT=80"
+      ],
+      "syslog_events": [
+        "Jun 12 13:59:43 server kernel: possible SYN flooding on port 80 from 91.92.251.103"
+      ],
+      "audit_events": [
+        "{\"ts\": \"2026-06-11T16:27:32.772108+00:00\", \"event\": \"ALERT_RECEIVED\", \"alert_id\": \"AUTO-006\", \"src_ip\": \"91.92.251.103\", \"rf_class\": \"VulnScan\", \"prev_hash\": \"f3e084f8c2acd474628aac26749624d4773e1bb268d40a1c82614b5da4aeff57\", \"hash\": \"c1cee0de048287454279e7aa92cf39b20f7a307c8279aea0d124472023f9989a\"}",
+        "{\"ts\": \"2026-06-11T16:27:42.657178+00:00\", \"event\": \"AGENT_START\", \"agent\": \"recon\", \"info\": \"91.92.251.103\", \"prev_hash\": \"0ab00455c1f0812d725634d4af8bc22a752907c82331c3109c88973edd75a8ef\", \"hash\": \"d87ef20153496113a357884f94e75ac7cbb6a25b2045cc31a548b375760ee4ab\"}",
+        "{\"ts\": \"2026-06-12T03:34:55.757467+00:00\", \"event\": \"ALERT_RECEIVED\", \"alert_id\": \"WEB-001\", \"src_ip\": \"91.92.251.103\", \"rf_class\": \"WebScan\", \"prev_hash\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"hash\": \"b0d511dcc421c42fda4dc491a11a8b93e6800540ae44709fc4036b2017c92ee2\"}",
+        "{\"ts\": \"2026-06-12T03:35:06.030108+00:00\", \"event\": \"AGENT_START\", \"agent\": \"recon\", \"info\": \"91.92.251.103\", \"prev_hash\": \"451fb36ac9ea733173c2ad6a3f1323ef62c23f5b1b2c4282948e4f167cca7764\", \"hash\": \"74144a4b66732f57aba1c9c6769d562f361d208bea3f4b2db10024861f4183e9\"}",
+        "{\"ts\": \"2026-06-12T13:55:01.483283+00:00\", \"event\": \"AGENT_START\", \"agent\": \"recon\", \"info\": \"91.92.251.103\", \"prev_hash\": \"385426c7cd097bc600e3a56fc11a5f3edd8fcf278a1b70d5953a9b1e0b99d36d\", \"hash\": \"5914f976c65fc183004721043912b2e076d0d969c709fd4041383bb50827faeb\"}",
+        "{\"ts\": \"2026-06-12T13:56:08.587523+00:00\", \"event\": \"AGENT_START\", \"agent\": \"orchestrator\", \"info\": \"91.92.251.103\", \"prev_hash\": \"b5b361bce81e177604a83697a25f1e399e018a5d1bae9ead2cbc06779f076714\", \"hash\": \"b567ad404cff9307eb11914f89f624fc8d608f63cec0cd767047ddcbf047b047\"}",
+        "{\"ts\": \"2026-06-12T13:57:06.606125+00:00\", \"event\": \"AGENT_START\", \"agent\": \"recon\", \"info\": \"91.92.251.103\", \"prev_hash\": \"eb2bbec66792a97218761450f6bf4b0476662ce508a95ac1ed3c114915c4a699\", \"hash\": \"153d426bf68b33c637c80d2de4ce265d8d150359db117779dbdd859ebeba1d44\"}",
+        "{\"ts\": \"2026-06-12T13:58:28.821997+00:00\", \"event\": \"AGENT_START\", \"agent\": \"orchestrator\", \"info\": \"91.92.251.103\", \"prev_hash\": \"f23b1ecea1a37f300107dcf9f1c379cbf72c18dba2caacc5f54c51921986484a\", \"hash\": \"fb88c12400da424a97792745c9f660d172521bb606fb02e34416d4d942b40852\"}",
+        "{\"ts\": \"2026-06-12T13:59:43.031878+00:00\", \"event\": \"AGENT_START\", \"agent\": \"recon\", \"info\": \"91.92.251.103\", \"prev_hash\": \"bb666624c711f2e5355981cc7825cd51ee3ccf62f82961bca019b13948d4177b\", \"hash\": \"711a5cc40c46a892e1aeaf32abb4922e338a7bb421d19ffe2d746bb7861b8199\"}"
+      ],
+      "summary": {
+        "failed_auth_count": 0,
+        "blocked_connections": 20,
+        "targeted_ports": [
+          80
+        ],
+        "attack_pattern": "UNKNOWN",
+        "first_seen": "unknown",
+        "last_seen": "unknown",
+        "log_sources_checked": 4
+      },
+      "error": null
+    },
+    "pcap": {
+      "flow_features": {
+        "packet_count": 180,
+        "total_bytes": 4200,
+        "duration_sec": 15.0,
+        "packets_per_sec": 12.0,
+        "bytes_per_packet": 23.3,
+        "bytes_per_sec": 280.0,
+        "dst_port": 80,
+        "bytes_in": 2400,
+        "bytes_out": 1800,
+        "payload_entropy": 4.5,
+        "syn_count": 0,
+        "source": "derived_from_alert"
+      },
+      "anomaly_indicators": [],
+      "flow_signature_match": "UNKNOWN",
+      "risk_score": 0.2,
+      "error": null
+    }
+  },
+  "rp": {
+    "target_ip": "91.92.251.103",
+    "threat_score": 25,
+    "risk_level": "medium",
+    "isTor": false,
+    "country": "BG (Bulgaria)",
+    "isp": "Ikt Solutions Ltd",
+    "open_ports": [],
+    "recommended_action": "Chặn IP tại firewall vì đã có dấu hiệu quét web vulnerability (ml_confidence 0.85). Dù không có cổng mở và threat score thấp, hành vi quét /admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql là rất đáng ngờ. Nên block IP và theo dõi thêm.",
+    "summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions Ltd) — VirusTotal phát hiện 2/91 malicious, 1 suspicious, verdict SUSPICIOUS. AbuseIPDB không có báo cáo (score 0). Không có cổng mở nào được phát hiện. Tuy nhiên, alert cho thấy IP này đang thực hiện quét web vulnerability với ml_confidence 0.85, probing nhiều endpoint nhạy cảm (admin, wp-admin, phpmyadmin, .env, shell.php, .git/config, backup.sql). Đây là hành vi điển hình của web scanner / recon tool. Khuyến nghị chặn IP tại perimeter firewall."
+  },
+  "ls": {
+    "failed_auth_count": 0,
+    "blocked_connections": 20,
+    "targeted_ports": [
+      80
+    ],
+    "attack_pattern": "UNKNOWN",
+    "first_seen": "unknown",
+    "last_seen": "unknown",
+    "log_sources_checked": 4
+  },
+  "pcap": {
+    "flow_features": {
+      "packet_count": 180,
+      "total_bytes": 4200,
+      "duration_sec": 15.0,
+      "packets_per_sec": 12.0,
+      "bytes_per_packet": 23.3,
+      "bytes_per_sec": 280.0,
+      "dst_port": 80,
+      "bytes_in": 2400,
+      "bytes_out": 1800,
+      "payload_entropy": 4.5,
+      "syn_count": 0,
+      "source": "derived_from_alert"
+    },
+    "anomaly_indicators": [],
+    "flow_signature_match": "UNKNOWN",
+    "risk_score": 0.2,
+    "error": null
+  },
+  "stage2": {
+    "ml": {
+      "classification": {
+        "incident_type": "PORT_SCAN",
+        "severity": "LOW",
+        "mitre_technique": "T1595.001",
+        "mitre_tactic": "Reconnaissance",
+        "confidence": 0.55,
+        "is_true_positive": true,
+        "rationale": "IP 91.92.251.103 (Bulgaria) thực hiện web path probing (/admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql) — đây là dạng directory brute-forcing/scanning layer 7. AbuseIPDB score thấp (25), không phải Tor, không có failed auth. PPS rất thấp (12), bytes/packet thấp (23.3), chỉ target port 80. Firewall đã block 20 lần. Không đủ evidence cho SSH_BRUTE_FORCE, DATA_EXFIL, DDOS hay MALWARE_C2. Severity LOW vì threat_score thấp, evidence yếu từ 1 nguồn, và firewall đã chặn hiệu quả.",
+        "secondary_techniques": [
+          "T1595.003"
+        ]
+      },
+      "containment_steps": [
+        "Block source IP tại firewall",
+        "Rate-limit SYN packets từ IP lạ",
+        "Review dịch vụ đang expose — đóng port không cần thiết",
+        "Cài đặt network segmentation"
+      ],
+      "mitre_details": {
+        "name": "Active Scanning: Scanning IP Blocks",
+        "tactic": "Reconnaissance",
+        "containment": [
+          "Block source IP tại firewall",
+          "Rate-limit SYN packets từ IP lạ",
+          "Review dịch vụ đang expose — đóng port không cần thiết",
+          "Cài đặt network segmentation"
+        ]
+      },
+      "secondary_techniques": [
+        "T1595.003"
+      ],
+      "error": null
+    },
+    "mitre": {
+      "query_vector": [
+        0.25,
+        0.0,
+        0.7743,
+        0.4126,
+        0.0155,
+        0.1213,
+        0.5625,
+        0.0,
+        0.0,
+        0.85
+      ],
+      "top_techniques": [
+        {
+          "technique_id": "T1071.001",
+          "name": "Application Layer Protocol: Web",
+          "tactic": "Command and Control",
+          "similarity": 0.6891,
+          "description": "Learned centroid from training data (T1071.001)"
+        },
+        {
+          "technique_id": "BENIGN",
+          "name": "False Positive / Benign Traffic",
+          "tactic": "N/A",
+          "similarity": 0.2215,
+          "description": "Learned centroid from training data (BENIGN)"
+        },
+        {
+          "technique_id": "T1498",
+          "name": "Network Denial of Service",
+          "tactic": "Impact",
+          "similarity": 0.0838,
+          "description": "Learned centroid from training data (T1498)"
+        },
+        {
+          "technique_id": "T1110.001",
+          "name": "Brute Force: Password Guessing",
+          "tactic": "Credential Access",
+          "similarity": 0.0053,
+          "description": "Learned centroid from training data (T1110.001)"
+        },
+        {
+          "technique_id": "T1595.001",
+          "name": "Active Scanning: Scanning IP Blocks",
+          "tactic": "Reconnaissance",
+          "similarity": 0.0004,
+          "description": "Learned centroid from training data (T1595.001)"
+        }
+      ],
+      "best_technique": "T1071.001",
+      "best_technique_name": "Application Layer Protocol: Web",
+      "best_tactic": "Command and Control",
+      "best_similarity": 0.6891,
+      "is_known_technique": false,
+      "is_anomaly": true,
+      "anomaly_score": -0.6515,
+      "model_used": "sklearn:RandomForestClassifier",
+      "technique_risk_score": 0.551,
+      "error": null
+    }
+  },
+  "clf": {
+    "incident_type": "PORT_SCAN",
+    "severity": "LOW",
+    "mitre_technique": "T1595.001",
+    "mitre_tactic": "Reconnaissance",
+    "confidence": 0.55,
+    "is_true_positive": true,
+    "rationale": "IP 91.92.251.103 (Bulgaria) thực hiện web path probing (/admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql) — đây là dạng directory brute-forcing/scanning layer 7. AbuseIPDB score thấp (25), không phải Tor, không có failed auth. PPS rất thấp (12), bytes/packet thấp (23.3), chỉ target port 80. Firewall đã block 20 lần. Không đủ evidence cho SSH_BRUTE_FORCE, DATA_EXFIL, DDOS hay MALWARE_C2. Severity LOW vì threat_score thấp, evidence yếu từ 1 nguồn, và firewall đã chặn hiệu quả.",
+    "secondary_techniques": [
+      "T1595.003"
+    ]
+  },
+  "containment": [
+    "Block source IP tại firewall",
+    "Rate-limit SYN packets từ IP lạ",
+    "Review dịch vụ đang expose — đóng port không cần thiết",
+    "Cài đặt network segmentation"
+  ],
+  "techniques": [],
+  "investigation": {
+    "verdict": {
+      "overall_risk": "medium",
+      "final_action": "block",
+      "verdict_summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions) thực hiện web vulnerability scanning nhắm vào 192.168.1.10:80. Mặc dù Stage 2A (ML Classifier) phân loại là PORT_SCAN (T1595.001) với confidence 55%, investigator đã xác nhận đây là WEB_ATTACK (recon phase) dựa trên: (1) probing 7+ đường dẫn nhạy cảm (/admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql) — đây là hành vi web path probing, không phải port scan; (2) VirusTotal phát hiện 2/91 malicious, reputation -2 (suspicious); (3) ISP là hosting provider thường bị lạm dụng. Chưa phát hiện khai thác thành công nhưng IP có tiền sử xấu và hành vi rõ ràng là reconnaissance cho tấn công web. Khuyến nghị block IP tại firewall.",
+      "key_findings": [
+        "IP 91.92.251.103 có tiền sử malicious trên VirusTotal (2/91, reputation -2)",
+        "Probing 7+ đường dẫn web nhạy cảm — hành vi web vulnerability scanning, không phải port scan",
+        "ISP: Ikt Solutions Ltd (Bulgaria) — hosting provider thường bị lạm dụng cho tấn công",
+        "Stage 2A phân loại sai (PORT_SCAN) — thực tế là WEB_ATTACK recon phase",
+        "Chưa phát hiện khai thác thành công hay C2/exfiltration"
+      ],
+      "mitre_technique": "T1595.002"
+    },
+    "subagent_findings": [
+      {
+        "summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions) thực hiện web vulnerability scanning nhắm vào 192.168.1.10:80. Probing các đường dẫn nhạy cảm (/admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql) — đây là WEB_ATTACK (recon phase), không phải PORT_SCAN. VirusTotal phát hiện 2/91 malicious, reputation -2 (suspicious). Không có dấu hiệu C2/exfiltration. Chưa phát hiện khai thác thành công.",
+        "risk_level": "medium",
+        "indicators": [
+          "91.92.251.103 - IP có tiền sử malicious trên VirusTotal (2/91)",
+          "Probing 7+ đường dẫn nhạy cảm web (admin, config, shell)",
+          "ISP: Ikt Solutions Ltd (Bulgaria) - hosting provider thường bị lạm dụng",
+          "VT Reputation: -2 (suspicious)",
+          "Không phải Tor, không có open ports"
+        ],
+        "recommended_action": "block",
+        "confidence": 0.75,
+        "raw_data": {
+          "abuseipdb": {
+            "score": 0,
+            "reports": 0,
+            "isp": "Ikt-Solutions",
+            "country": "BG"
+          },
+          "virustotal": {
+            "malicious": 2,
+            "suspicious": 1,
+            "harmless": 54,
+            "detection_ratio": "2/91",
+            "reputation": -2,
+            "tags": []
+          },
+          "port_scan": {
+            "open_ports": []
+          },
+          "logs": {
+            "auth": 0,
+            "firewall": 0
+          },
+          "alert": {
+            "src_ip": "91.92.251.103",
+            "dst_ip": "192.168.1.10:80",
+            "protocol": "TCP",
+            "duration": "15s",
+            "packets": 180,
+            "paths_probed": [
+              "/admin",
+              "/wp-admin",
+              "/phpmyadmin",
+              "/.env",
+              "/shell.php",
+              "/.git/config",
+              "/backup.sql"
+            ]
+          }
+        },
+        "subagent": "General-Investigator",
+        "iterations": 4,
+        "tokens": 11924
+      }
+    ],
+    "spawn_log": [
+      {
+        "investigator_type": "general",
+        "brief": "=== ALERT WEB-001 ===\nSrc IP: 91.92.251.103 (Bulgaria)\nDst IP: 192.168.1.10:80\nProtocol: TCP\nDuration: 15s, Packets: 180, Bytes: 2400 in / 1800 out\n\n=== HÀNH VI ===\nWeb vulnerability scan — probing các đường dẫn nhạy cảm:\n/admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql\n\n=== STAGE 1 FINDINGS ===\n- Threat score: 25/100 (medium)\n- Log pattern: UNKNOWN\n- Failed auth: 0\n- PCAP sig: UNKNOWN\n- Anomalies: []\n- Not Tor\n\n=== STAGE 2A (ML Classifier) ===\n- Incident type: PORT_SCAN\n- Severity: LOW\n- MITRE: T1595.001 (Active Scanning)\n- Confidence: 55%\n- Rationale: IP thực hiện web path probing\n\n=== STAGE 2B (MITRE Mapper) ===\n- Mâu thuẫn với Stage 2A (không đồng thuận)\n\n=== NHIỆM VỤ ===\n1. Xác định đây là PORT_SCAN thật hay WEB_ATTACK (path traversal, vulnerability scanning)?\n2. MITRE technique phù hợp nhất là gì?\n3. Đánh giá mức độ nguy hiểm thực tế dựa trên evidence.\n4. Cần kiểm tra: IP 91.92.251.103 có reputation không? Có dấu hiệu C2/exfiltration không? Hay chỉ là recon đơn thuần?"
+      }
+    ],
+    "iterations": 3,
+    "total_tokens": 10817,
+    "duration_sec": 71.77,
+    "error": null
+  },
+  "verdict": {
+    "overall_risk": "medium",
+    "final_action": "block",
+    "verdict_summary": "IP 91.92.251.103 (Bulgaria, Ikt Solutions) thực hiện web vulnerability scanning nhắm vào 192.168.1.10:80. Mặc dù Stage 2A (ML Classifier) phân loại là PORT_SCAN (T1595.001) với confidence 55%, investigator đã xác nhận đây là WEB_ATTACK (recon phase) dựa trên: (1) probing 7+ đường dẫn nhạy cảm (/admin, /wp-admin, /phpmyadmin, /.env, /shell.php, /.git/config, /backup.sql) — đây là hành vi web path probing, không phải port scan; (2) VirusTotal phát hiện 2/91 malicious, reputation -2 (suspicious); (3) ISP là hosting provider thường bị lạm dụng. Chưa phát hiện khai thác thành công nhưng IP có tiền sử xấu và hành vi rõ ràng là reconnaissance cho tấn công web. Khuyến nghị block IP tại firewall.",
+    "key_findings": [
+      "IP 91.92.251.103 có tiền sử malicious trên VirusTotal (2/91, reputation -2)",
+      "Probing 7+ đường dẫn web nhạy cảm — hành vi web vulnerability scanning, không phải port scan",
+      "ISP: Ikt Solutions Ltd (Bulgaria) — hosting provider thường bị lạm dụng cho tấn công",
+      "Stage 2A phân loại sai (PORT_SCAN) — thực tế là WEB_ATTACK recon phase",
+      "Chưa phát hiện khai thác thành công hay C2/exfiltration"
+    ],
+    "mitre_technique": "T1595.002"
+  }
+}

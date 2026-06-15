@@ -1,0 +1,197 @@
+
+#################################################################
+  NIRO-PI -- Full Pipeline (Parallel + Subagent)
+#################################################################
+  Alert ID          : DDOS-001
+  Source IP         : 198.51.100.77
+  RF Class          : DDoS  conf=95%
+  Desc              : SYN flood — 85000 packets in 60s, conntrack table full
+
+  [CONFIG] Loaded from: pipeline.yaml
+  [+] stage0_triage          mode=sequential   timeout=20s
+  [+] stage1_collection      mode=parallel     timeout=30s  agents=[[+]recon [+]log_collect [+]pcap]
+  [+] stage2_analysis        mode=parallel     timeout=60s  agents=[[+]ml_classify [+]mitre_map]
+  [+] stage3a_response       mode=sequential   timeout=300s
+  [+] stage3b_report         mode=sequential   timeout=60s
+
+
+=================================================================
+  STAGE 0 -- TRIAGE AGENT
+=================================================================
+       >> route_alert({"action": "escalate", "priority": 9, "justification": "SYN )
+  Action            : ESCALATE
+  Priority          : 9/10
+  Reason            : SYN flood DDoS rõ ràng: 85,000 packets/60s từ IP công cộng (198.51.100
+  Duration          : 10.7s
+
+=================================================================
+  STAGE 1 -- [PARALLEL]: recon + log_collector + pcap_analyzer
+=================================================================
+  [STAGE1      ] mode=parallel  agents=['recon', 'log_collect', 'pcap']
+  [LOG-COLLECT] Starting — searching auth/firewall/syslog
+  [PCAP        ] Starting — extracting flow features
+  [PCAP        ] Done — sig=DDOS_SYN_FLOOD risk=1.00 anomalies=3
+  [LOG-COLLECT] Done — failed_auth=0 fw_blocks=0 pattern=DDOS
+       → tool_call: check_ip_reputation({"ip": "198.51.100.77"})
+         OK check_ip_reputation [3652ms]
+       → tool_call: check_virustotal({"ip": "198.51.100.77"})
+         OK check_virustotal [1465ms]
+       → tool_call: scan_ports({"target_ip": "198.51.100.77", "ports": [21, 22, 23, 25, 53, 80, 110, 111, 135, )
+         OK scan_ports [27200ms]
+       → tool_call: whois_lookup({"ip": "198.51.100.77"})
+         OK whois_lookup [37ms]
+       → tool_call: resolve_dns({"hostname": "198.51.100.77"})
+         OK resolve_dns [0ms]
+       → tool_call: generate_risk_profile({"target_ip": "198.51.100.77", "threat_score": 0, "risk_level": "low", "isTor": )
+         OK generate_risk_profile [0ms]
+  [STAGE1      ] Done in 53.8s (concurrently)
+
+  -- Stage 1 Summary --
+  IP Risk           : score=0 level=low tor=False
+  Log Pattern       : failed_auth=0 fw_blocks=0 pattern=DDOS
+  PCAP Sig          : sig=DDOS_SYN_FLOOD risk=1.0 anomalies=3
+  Duration          : 53.8s
+
+=================================================================
+  STAGE 2 -- [PARALLEL]: ml_classifier + mitre_mapper
+=================================================================
+  [STAGE2      ] mode=parallel  agents=['ml_classify', 'mitre_map']
+  [ML-CLASSIFY ] Starting — DDoS conf=95%
+  [MITRE-MAP   ] Starting — building feature vector
+  [MITRE-MAP   ] Done — best=BENIGN (False Positive / Benign Traffic) sim=0.659 known=False [sklearn:RandomForestClassifier]
+       → tool_call: classify_incident({"incident_type": "DDOS", "severity": "CRITICAL", "mitre_technique": "T1498", "m)
+         OK classify_incident [0ms]
+  [ML-CLASSIFY ] Done — DDOS | CRITICAL | T1498 | conf=97%
+  [STAGE2      ] Done in 14.2s (concurrently)
+
+  -- Stage 2 Summary --
+  Incident Type     : DDOS
+  Severity (2A)     : CRITICAL
+  MITRE 2A (ML)     : T1498
+  MITRE 2B (cos)    : ?
+  2A vs 2B          : [CONFLICT] -> 2C will resolve
+  Confidence        : 97%
+  Duration          : 14.2s
+
+=================================================================
+  STAGE 2C -- ORCHESTRATOR + INVESTIGATOR SUBAGENTS
+=================================================================
+       → tool_call: spawn_subagent({"investigator_type": "ddos", "brief": "=== ALERT DDOS-001 ===\nSrc IP: 198.51.1)
+
+  ┌─ [SPAWN] DDOS-Investigator
+  │  Brief: === ALERT DDOS-001 ===
+Src IP: 198.51.100.77 → Dst IP: 192.168.1.10:80 (TCP)
+Threat score: 0/100 (low risk level nhưng đ...
+    [DDoS-Investigator] Starting investigation...
+       → tool_call: check_ip_reputation({"ip": "198.51.100.77"})
+         OK check_ip_reputation [1772ms]
+       → tool_call: check_virustotal({"ip": "198.51.100.77"})
+         OK check_virustotal [702ms]
+       → tool_call: whois_lookup({"ip": "198.51.100.77"})
+         OK whois_lookup [1ms]
+       → tool_call: analyze_traffic_pattern({"pps": 1416, "syn_ratio": 0.95, "avg_pkt_size": 60})
+         OK analyze_traffic_pattern [0ms]
+       → tool_call: submit_findings({"summary": "X\u00e1c nh\u1eadn DDoS SYN Flood th\u1eadt. IP ngu\u1ed3n 198.51.1)
+         OK submit_findings [0ms]
+    [DDoS-Investigator] Done — risk=high conf=97% iter=5
+  └─ [DDoS-Investigator] risk=high conf=97%
+         OK spawn_subagent [21864ms]
+       → tool_call: spawn_subagent({"investigator_type": "general", "brief": "=== ALERT DDOS-001 \u2014 GI\u1ea2I Q)
+
+  ┌─ [SPAWN] GENERAL-Investigator
+  │  Brief: === ALERT DDOS-001 — GIẢI QUYẾT MÂU THUẪN MITRE ===
+Src IP: 198.51.100.77 → Dst IP: 192.168.1.10:80 (TCP)
+Stage 2A (ML C...
+    [General-Investigator] Starting investigation...
+       → tool_call: check_ip_reputation({"ip": "198.51.100.77"})
+         OK check_ip_reputation [10367ms]
+       → tool_call: check_virustotal({"ip": "198.51.100.77"})
+         OK check_virustotal [1134ms]
+       → tool_call: whois_lookup({"ip": "198.51.100.77"})
+         OK whois_lookup [1ms]
+       → tool_call: check_combined_logs({"src_ip": "198.51.100.77"})
+         OK check_combined_logs [1ms]
+       → tool_call: scan_ports({"target_ip": "198.51.100.77", "ports": [22, 80, 443, 8080, 4444, 1337, 3389, 33)
+         OK scan_ports [9061ms]
+       → tool_call: submit_findings({"summary": "IP 198.51.100.77 thu\u1ed9c d\u1ea3i TEST-NET-2 (RFC 5737) \u2014 I)
+         OK submit_findings [0ms]
+    [General-Investigator] Done — risk=low conf=95% iter=5
+  └─ [General-Investigator] risk=low conf=95%
+         OK spawn_subagent [49443ms]
+       → tool_call: finalize_investigation({"overall_risk": "high", "final_action": "block", "verdict_summary": "X\u00e1c n)
+         OK finalize_investigation [0ms]
+
+  ══ ORCHESTRATOR VERDICT ══
+  Risk:    HIGH
+  Action:  BLOCK
+  MITRE:   T1498
+  Subagents spawned: 2
+  Duration: 102.6s
+
+  -- Subagent Summary --
+  Subagents spawned : 2
+    >> ddos
+    >> general
+  Overall Risk      : HIGH
+  Recommended       : BLOCK
+  MITRE (final)     : T1498
+  Duration          : 102.6s
+
+=================================================================
+  STAGE 3A -- RESPONSE AGENT (containment)
+=================================================================
+  [RESPONSE    ] Ticket created: INC-20260612-DDOS-001
+
+  [NOTIFY → #security-alerts] [HIGH] DDOS detected from 198.51.100.77 | Alert: DDOS-001 | MITRE: T1498
+
+  ======================================================
+  [!] APPROVAL REQUIRED
+      Action  : block_ip_address
+      IP      : 198.51.100.77
+      Reason  : DDOS — T1498
+  NIRO_WAITING_FOR_APPROVAL
+  ======================================================
+
+  #################################################################
+  PIPELINE PAUSED — WAITING FOR APPROVAL
+  #################################################################
+  Action  : block_ip_address
+  IP      : 198.51.100.77
+  Ticket  : INC-20260612-DDOS-001
+  NIRO_WAITING_FOR_APPROVAL alert=data/input/alerts/ddos.json
+
+#################################################################
+  NIRO-PI -- RESUME FROM STAGE 3A (approval received)
+#################################################################
+  Alert: DDOS-001  IP: 198.51.100.77
+  (Stages 0-2C da hoan thanh, chi chay lai Stage 3A+3B)
+
+=================================================================
+  STAGE 3A -- RESPONSE AGENT (containment) [RESUME]
+=================================================================
+  [RESPONSE    ] Ticket created: INC-20260612-DDOS-001
+
+  [NOTIFY → #security-alerts] [HIGH] DDOS detected from 198.51.100.77 | Alert: DDOS-001 | MITRE: T1498
+  [OK] Approved: block_ip_address
+  [RESPONSE    ] IP blocked: 198.51.100.77
+  Ticket            : INC-20260612-DDOS-001
+  Actions           : ['created_ticket:INC-20260612-DDOS-001', 'notified_analyst', 'blocked_ip:198.51.100.77']
+  Blocked           : ['198.51.100.77']
+  Duration          : 0.0s
+
+=================================================================
+  STAGE 3B -- REPORT AGENT [RESUME]
+=================================================================
+  [REPORT      ] Generating IR report...
+  [REPORT      ] Done → reports\198_51_100_77_20260612_135351_incident.md
+  Report saved      : reports\198_51_100_77_20260612_135351_incident.md
+  Duration          : 0.0s
+
+#################################################################
+  PIPELINE COMPLETE (resumed)
+#################################################################
+  Verdict           : HIGH -> BLOCK
+  Blocked           : ['198.51.100.77']
+  Response          : ticket=INC-20260612-DDOS-001
+  IR Report         : reports\198_51_100_77_20260612_135351_incident.md
+
